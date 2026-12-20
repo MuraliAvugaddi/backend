@@ -1,0 +1,22 @@
+{
+  "name": "kims-icon-care-manager",
+  "version": "2.0.0",
+  "private": true,
+  "main": "server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "init": "node --env-file-if-exists=.env scripts/init.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "layout": "node --env-file-if-exists=.env scripts/layout.js",
+    "wipe": "node --env-file-if-exists=.env scripts/wipe.js",
+    "test": "node --env-file-if-exists=.env test/api.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6"
+  }
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>KIMS Icon Hospital · Care Manager</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- LOGIN -->
+<section id="login">
+  <div class="login-art">
+    <div></div>
+    <div>
+      <h1>Every bed, every patient, every meal — in one place.</h1>
+      <p>Admission, nurse duty, discharge plan, room rounds and the kitchen list, always up to date.</p>
+      <ul><li>● Know which rooms are free right now</li><li>● See today's discharges from the morning round</li><li>● Meal sheet for the chef, floor-wise and room-wise</li></ul>
+    </div>
+    <small style="opacity:.7;position:relative;z-index:1">KIMS Icon Hospital · Care Manager</small>
+  </div>
+  <div class="login-form">
+    <form class="login-box" onsubmit="doLogin(event)">
+      <img src="logo.png" alt="KIMS Icon Hospital">
+      <h2>Welcome back</h2><p class="muted" style="margin:4px 0 14px">Login with the account your Health Director gave you.</p>
+      <label>Username</label><input id="lu" autocomplete="username" autofocus>
+      <label>Password</label><input id="lp" type="password" autocomplete="current-password">
+      <div class="err" id="lerr"></div>
+      <button class="btn lg block">Login</button>
+      <div class="demo"><b>Demo logins</b> (password in brackets)<br>
+        director (director123) · accounts (accounts123)<br>supervisor (super123) · nurse1 (nurse123) · care (care123)</div>
+    </form>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="logo"><img src="logo.png" alt="KIMS Icon Hospital"></div>
+    <nav class="side" id="nav"></nav>
+    <div class="me"><div class="avatar" id="avatar"></div><div><b id="who"></b><small id="role"></small></div>
+      <button class="iconbtn" style="margin-left:auto;width:36px;height:36px;font-size:15px" title="Change my password" onclick="myPassword()">🔑</button>
+      <button class="iconbtn" style="width:36px;height:36px" title="Logout" onclick="logout()" id="logoutBtn"></button></div>
+  </aside>
+  <div class="content">
+    <div class="topbar">
+      <div><h2 id="title"></h2><div class="sub" id="subtitle"></div></div><div class="sp"></div>
+      <button class="iconbtn" id="bell" onclick="toggleNotifs()"></button>
+    </div>
+    <div class="notifs hidden" id="notifs"></div>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<script src="app.js"></script>
+<script src="views1.js"></script>
+<script src="views2.js"></script>
+<script>boot()</script>
+</body>
+</html>
