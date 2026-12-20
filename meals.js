@@ -95,6 +95,38 @@ async function exportBuffer(mealPick) {
   return wb.xlsx.writeBuffer();
 }
 
+// ---------- everybody who is in hospital now: floor -> block -> room/bed -> patient ----------
+async function patientRows() {
+  const { plates } = await mealData();   // already sorted floor / block / room / bed
+  return plates.map(r => ({
+    admissionId: String(r.adm._id), floor: r.floor.name, block: r.ward.name, bed: bedLabel(r.room, r.bed), roomType: TYPE_NAME[r.room.type],
+    patient: r.patient.name, age: r.patient.age, gender: r.patient.gender, uhid: r.adm.uhid,
+    doctor: r.adm.doctorName || '', nurse: r.nurse ? r.nurse.name : '', admittedAt: r.adm.admittedAt,
+    goingHome: r.adm.planned && r.adm.planned.date ? `${r.adm.planned.date} ${r.adm.planned.slot || ''}`.trim() : ''
+  }));
+}
+
+async function patientsBuffer() {
+  const rows = await patientRows();
+  const wb = new ExcelJS.Workbook(); wb.creator = 'KIMS Icon Care Manager';
+  const when = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const ws = wb.addWorksheet('Patients in hospital');
+  ws.columns = [{ width: 6 }, { width: 12 }, { width: 18 }, { width: 12 }, { width: 14 }, { width: 30 }, { width: 10 }, { width: 16 }, { width: 22 }, { width: 18 }, { width: 18 }, { width: 18 }];
+  titleRow(ws, `Patients in hospital — ${rows.length} — ${when}`, 12);
+  ws.addRow(['S.No', 'Floor', 'Block', 'Room / Bed', 'Room type', 'Patient name', 'Age / Sex', 'UHID', 'Doctor', 'Nurse', 'Admitted on', 'Going home']); headerRow(ws, 2);
+  rows.forEach((r, i) => ws.addRow([i + 1, r.floor, r.block, r.bed, r.roomType, r.patient, `${r.age || ''} ${String(r.gender || '')[0] || ''}`.trim(), r.uhid, r.doctor, r.nurse || 'not assigned',
+    r.admittedAt ? new Date(r.admittedAt).toLocaleDateString('en-IN') : '', r.goingHome]));
+  ws.views = [{ state: 'frozen', ySplit: 2 }];
+  ws.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2, column: 12 } };
+  const sm = wb.addWorksheet('By floor'); sm.columns = [{ width: 16 }, { width: 20 }, { width: 12 }];
+  titleRow(sm, 'Patients by floor and block', 3);
+  sm.addRow(['Floor', 'Block', 'Patients']); headerRow(sm, 2);
+  const cnt = new Map(); rows.forEach(r => { const k = `${r.floor}|${r.block}`; cnt.set(k, (cnt.get(k) || 0) + 1); });
+  cnt.forEach((n, k) => { const [f, b] = k.split('|'); sm.addRow([f, b, n]); });
+  const t = sm.addRow(['TOTAL', '', rows.length]); t.font = { bold: true };
+  return wb.xlsx.writeBuffer();
+}
+
 // Saves the sheet inside MongoDB (Vercel has no permanent disk), so the supervisor can open "Auto sheets" and download it.
 async function generateMealFile(mealPick, auto) {
   const { wb, plates } = await buildWorkbook(mealPick);
@@ -126,4 +158,4 @@ async function ensureTodayFiles() {
 }
 
 module.exports = {
-  bedLabel, exportBuffer, generateMealFile, ensureTodayFiles, mealData };
+  bedLabel, patientRows, patientsBuffer, exportBuffer, generateMealFile, ensureTodayFiles, mealData };

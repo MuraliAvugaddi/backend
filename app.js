@@ -33,7 +33,7 @@ app.use('/api', async (_req, res, next) => {
 
 // ---------- auth: login gives a token; app sends "Authorization: Bearer <token>" ----------
 // Excel downloads from the phone app open in the browser, so they use a 3-minute link token (?t=...)
-const DL_PATHS = [/^\/meals\/export$/, /^\/meals\/files\/[a-f0-9]{24}$/];
+const DL_PATHS = [/^\/meals\/export$/, /^\/meals\/files\/[a-f0-9]{24}$/, /^\/patients\/today\/export$/];
 app.use('/api', async (req, _res, next) => {
   let t = (req.headers.authorization || '').replace('Bearer ', ''), dl = false;
   if (!t && req.query.t && DL_PATHS.some(r => r.test(req.path))) { t = String(req.query.t); dl = true; }
@@ -310,6 +310,27 @@ app.get('/api/nurses', need(...FRONT), ah(async (_req, res) => res.json(await C.
 
 // ---------- patients & admissions ----------
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// ---- everybody in hospital today: JSON list, Excel link and Excel file (declared BEFORE /api/patients/:id style routes) ----
+app.get('/api/patients/today', need('ACCOUNTS', 'SUPERVISOR', 'DIRECTOR', 'NURSE'), ah(async (req, res) => {
+  let list = await meals.patientRows();
+  if (req.user.role === 'NURSE') list = list.filter(r => r.nurse === req.user.name);   // a nurse sees her own patients
+  const floors = [];
+  list.forEach(r => {
+    let f = floors.find(x => x.floor === r.floor); if (!f) floors.push(f = { floor: r.floor, count: 0, patients: [] });
+    f.count++; f.patients.push(r);
+  });
+  res.json({ total: list.length, floors });
+}));
+app.get('/api/patients/today/link', need('ACCOUNTS', ...BOSS), ah(async (req, res) => {
+  const t = jwt.sign({ uid: req.user.id, dl: true }, JWT_SECRET, { expiresIn: '3m' });
+  res.json({ path: `/api/patients/today/export?t=${t}` });
+}));
+app.get('/api/patients/today/export', need('ACCOUNTS', ...BOSS), ah(async (_req, res) => {
+  const buf = await meals.patientsBuffer();
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename=KIMS-patients-${dateStr()}.xlsx`);
+  res.send(Buffer.from(buf));
+}));
 app.get('/api/patients', need('ACCOUNTS', 'SUPERVISOR', 'DIRECTOR', 'NURSE'), ah(async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (q.length < 2) return res.json([]);

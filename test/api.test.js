@@ -191,5 +191,15 @@ const login = async (u, p) => (await call('POST', '/login', null, { username: u,
   ok((await call('GET', '/tickets', T.supervisor)).d.some(t => /Pest control/.test(t.title)), 'supervisor sees "Pest control needed"');
   const bd2 = (await call('GET', '/board', T.supervisor)).d; ok(bd2.rooms.some(r => r.issues.some(i => /Pest control/.test(i.title))) && bd2.openIssues > 0, 'board shows the pest-control issue on that room');
 
+  // ---- patients today: list + Excel ----
+  const pt = await call('GET', '/patients/today', T.supervisor);
+  ok(pt.s === 200 && pt.d.total > 0 && pt.d.floors.reduce((n, f) => n + f.count, 0) === pt.d.total && pt.d.floors.every(f => f.patients.every(p => p.patient && p.bed && p.uhid)), `patients today: ${pt.d.total} grouped by floor`);
+  const ptNurse = await call('GET', '/patients/today', T.nurse1); ok(ptNurse.s === 200 && ptNurse.d.total <= pt.d.total, 'nurse sees only her own patients');
+  ok((await call('GET', '/patients/today')).s === 401, 'patients today needs login');
+  const pl = await call('GET', '/patients/today/link', T.supervisor); ok(pl.s === 200 && pl.d.path.startsWith('/api/patients/today/export?t='), 'link for patients Excel');
+  const pf = await fetch(ORIGIN + pl.d.path); const pb = Buffer.from(await pf.arrayBuffer()); ok(pf.status === 200 && pb.length > 4000 && pb.slice(0, 2).toString() === 'PK', `patients Excel downloads (${pb.length} bytes)`);
+  ok((await call('GET', '/patients/today/link', T.nurse1)).s === 403, 'nurse cannot download patients Excel');
+  ok((await fetch(ORIGIN + '/api/patients/today/export')).status === 401, 'Excel export without token is refused');
+
   console.log(`\n${pass} passed, ${fail} failed`);
 })().catch(e => { console.error('CRASH', e); process.exit(1); });
